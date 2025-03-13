@@ -16,7 +16,7 @@ find_package(foxglove_msgs REQUIRED)
 # Include directories
 include_directories(include)
 
-# Add executable
+# Add executables
 add_executable(foxglove_keypoint_node src/foxglove_keypoint_node.cpp)
 ament_target_dependencies(foxglove_keypoint_node
   rclcpp
@@ -26,10 +26,24 @@ ament_target_dependencies(foxglove_keypoint_node
   foxglove_msgs
 )
 
+add_executable(fake_hand_landmark_publisher src/fake_hand_landmark_publisher.cpp)
+ament_target_dependencies(fake_hand_landmark_publisher
+  rclcpp
+  vision_msgs
+  std_msgs
+)
+
 # Install executables
 install(TARGETS
   foxglove_keypoint_node
+  fake_hand_landmark_publisher
   DESTINATION lib/${PROJECT_NAME}
+)
+
+# Install config files
+install(
+  DIRECTORY config
+  DESTINATION share/${PROJECT_NAME}
 )
 
 # Install launch files
