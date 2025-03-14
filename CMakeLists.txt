@@ -20,7 +20,6 @@ include_directories(include)
 add_executable(foxglove_keypoint_node src/foxglove_keypoint_node.cpp)
 ament_target_dependencies(foxglove_keypoint_node
   rclcpp
-  vision_msgs
   geometry_msgs
   std_msgs
   foxglove_msgs
@@ -29,7 +28,7 @@ ament_target_dependencies(foxglove_keypoint_node
 add_executable(fake_hand_landmark_publisher src/fake_hand_landmark_publisher.cpp)
 ament_target_dependencies(fake_hand_landmark_publisher
   rclcpp
-  vision_msgs
+  geometry_msgs
   std_msgs
 )
 

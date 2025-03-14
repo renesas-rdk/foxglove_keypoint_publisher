@@ -1,7 +1,6 @@
 #include <rclcpp/rclcpp.hpp>
-#include <vision_msgs/msg/detection2_d_array.hpp>
-#include <vision_msgs/msg/detection2_d.hpp>
-#include <vision_msgs/msg/object_hypothesis_with_pose.hpp>
+#include <geometry_msgs/msg/pose_array.hpp>
+#include <geometry_msgs/msg/pose.hpp>
 #include <std_msgs/msg/header.hpp>
 #include <cmath>
 
@@ -21,7 +20,7 @@ public:
     image_height_ = this->get_parameter("image_height").as_int();
 
     // Create publisher for hand landmarks
-    landmark_pub_ = this->create_publisher<vision_msgs::msg::Detection2DArray>("hand_landmarks", 10);
+    landmark_pub_ = this->create_publisher<geometry_msgs::msg::PoseArray>("hand_landmarks", 10);
 
     // Create timer for publishing
     timer_ = this->create_wall_timer(std::chrono::milliseconds(static_cast<int>(1000.0 / publish_rate)),
@@ -36,45 +35,31 @@ public:
 private:
   void publish_fake_landmarks()
   {
-    // Create the detection array message
-    auto detection_array = std::make_unique<vision_msgs::msg::Detection2DArray>();
-    detection_array->header.stamp = this->now();
-    detection_array->header.frame_id = "camera_frame";
-
-    // Create a hand detection
-    vision_msgs::msg::Detection2D hand_detection;
-    hand_detection.header = detection_array->header;
-    hand_detection.id = "hand_detection";
-
-    // Set bounding box center and size - centered in the image with some size
-    hand_detection.bbox.center.position.x = image_width_ / 2.0;
-    hand_detection.bbox.center.position.y = image_height_ / 2.0;
-    hand_detection.bbox.center.theta = 0.0;
-    hand_detection.bbox.size_x = image_width_ * 0.5;   // 50% of image width
-    hand_detection.bbox.size_y = image_height_ * 0.5;  // 50% of image height
+    // Create the pose array message
+    auto pose_array = std::make_unique<geometry_msgs::msg::PoseArray>();
+    pose_array->header.stamp = this->now();
+    pose_array->header.frame_id = "camera_frame";
 
     // Generate hand landmark coordinates
     std::vector<std::pair<float, float>> landmarks = create_hand_landmarks();
 
-    // Add each landmark as a result hypothesis
-    for (size_t i = 0; i < landmarks.size(); ++i)
+    // Add each landmark as a pose
+    for (const auto& landmark : landmarks)
     {
-      vision_msgs::msg::ObjectHypothesisWithPose landmark;
-      landmark.hypothesis.class_id = "landmark_" + std::to_string(i);
-      landmark.hypothesis.score = 0.9;
-      landmark.pose.pose.position.x = landmarks[i].first;
-      landmark.pose.pose.position.y = landmarks[i].second;
-      landmark.pose.pose.position.z = 0.0;
-      landmark.pose.pose.orientation.w = 1.0;  // Identity quaternion
+      geometry_msgs::msg::Pose pose;
+      pose.position.x = landmark.first;
+      pose.position.y = landmark.second;
+      pose.position.z = 0.0;
+      pose.orientation.w = 1.0;  // Identity quaternion
+      pose.orientation.x = 0.0;
+      pose.orientation.y = 0.0;
+      pose.orientation.z = 0.0;
 
-      hand_detection.results.push_back(landmark);
+      pose_array->poses.push_back(pose);
     }
 
-    // Add the detection to the array
-    detection_array->detections.push_back(hand_detection);
-
-    // Publish the detection array
-    landmark_pub_->publish(std::move(detection_array));
+    // Publish the pose array
+    landmark_pub_->publish(std::move(pose_array));
 
     frame_count_++;
   }
@@ -159,7 +144,7 @@ private:
     return landmarks;
   }
 
-  rclcpp::Publisher<vision_msgs::msg::Detection2DArray>::SharedPtr landmark_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::PoseArray>::SharedPtr landmark_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
   int image_width_;
   int image_height_;

@@ -50,11 +50,8 @@ def generate_launch_description():
         executable='foxglove_keypoint_node',
         name='foxglove_keypoint_publisher',
         parameters=[{
-            'image_topic': '/image_publisher/image_raw',
             'annotation_topic': '/hand_annotations',
             'landmark_topic': '/fake_hand_landmark_publisher/hand_landmarks',
-            'image_width': image_width,
-            'image_height': image_height
         }],
         output='screen'
     )
