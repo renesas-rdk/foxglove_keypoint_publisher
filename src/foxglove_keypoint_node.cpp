@@ -13,24 +13,16 @@ class FoxgloveKeypointPublisher : public rclcpp::Node
 public:
   FoxgloveKeypointPublisher() : Node("foxglove_keypoint_publisher")
   {
-    // Declare parameters
-    this->declare_parameter("annotation_topic", "/hand_annotations");
-    this->declare_parameter("landmark_topic", "/rzv_pose_estimation/hand_landmarks");
-
-    // Get parameters
-    annotation_topic_ = this->get_parameter("annotation_topic").as_string();
-    landmark_topic_ = this->get_parameter("landmark_topic").as_string();
-
     // Create publisher for Foxglove image annotations
-    annotation_pub_ = this->create_publisher<foxglove_msgs::msg::ImageAnnotations>(annotation_topic_, 10);
+    annotation_pub_ = this->create_publisher<foxglove_msgs::msg::ImageAnnotations>("/hand_annotations", 10);
 
     // Subscribe to hand landmark detections
     landmark_sub_ = this->create_subscription<geometry_msgs::msg::PoseArray>(
-        landmark_topic_, 10, std::bind(&FoxgloveKeypointPublisher::landmark_callback, this, std::placeholders::_1));
+        "/hand_landmarks", 10, std::bind(&FoxgloveKeypointPublisher::landmark_callback, this, std::placeholders::_1));
 
     RCLCPP_INFO(this->get_logger(), "FoxgloveKeypointPublisher initialized");
-    RCLCPP_INFO(this->get_logger(), "Listening for landmarks on: %s", landmark_topic_.c_str());
-    RCLCPP_INFO(this->get_logger(), "Publishing annotations on: %s", annotation_topic_.c_str());
+    RCLCPP_INFO(this->get_logger(), "Listening for landmarks on: %s", landmark_sub_->get_topic_name());
+    RCLCPP_INFO(this->get_logger(), "Publishing annotations on: %s", annotation_pub_->get_topic_name());
   }
 
 private:
@@ -73,7 +65,7 @@ private:
     // Extract keypoints from the poses
     std::vector<foxglove_msgs::msg::Point2> keypoints;
 
-    // Process each pose in the array (each is a hand landmark)
+    // Process each pose in the array
     for (const auto& pose : msg->poses)
     {
       // Use the pose position as the keypoint location
@@ -130,8 +122,6 @@ private:
     annotation_pub_->publish(annotations);
   }
 
-  std::string annotation_topic_;
-  std::string landmark_topic_;
   rclcpp::Publisher<foxglove_msgs::msg::ImageAnnotations>::SharedPtr annotation_pub_;
   rclcpp::Subscription<geometry_msgs::msg::PoseArray>::SharedPtr landmark_sub_;
 };

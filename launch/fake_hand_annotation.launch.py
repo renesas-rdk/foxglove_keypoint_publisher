@@ -49,10 +49,10 @@ def generate_launch_description():
         package='foxglove_keypoint_publisher',
         executable='foxglove_keypoint_node',
         name='foxglove_keypoint_publisher',
-        parameters=[{
-            'annotation_topic': '/hand_annotations',
-            'landmark_topic': '/fake_hand_landmark_publisher/hand_landmarks',
-        }],
+        remappings=[
+            ('/hand_landmarks', '/fake_hand_landmark_publisher/hand_landmarks'),
+            ('/hand_annotations', '/hand_annotations')
+        ],
         output='screen'
     )
 
