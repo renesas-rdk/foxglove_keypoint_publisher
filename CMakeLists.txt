@@ -17,15 +17,15 @@ find_package(yaml-cpp REQUIRED)
 include_directories(include)
 
 # Add executables
-add_executable(foxglove_keypoint_node src/foxglove_keypoint_node.cpp)
-ament_target_dependencies(foxglove_keypoint_node
+add_executable(foxglove_keypoint_publisher_node src/foxglove_keypoint_publisher_node.cpp)
+ament_target_dependencies(foxglove_keypoint_publisher_node
   rclcpp
   geometry_msgs
   std_msgs
   foxglove_msgs
 )
-target_link_libraries(foxglove_keypoint_node ${YAML_CPP_LIBRARIES})
-target_include_directories(foxglove_keypoint_node PUBLIC ${YAML_CPP_INCLUDE_DIRS})
+target_link_libraries(foxglove_keypoint_publisher_node ${YAML_CPP_LIBRARIES})
+target_include_directories(foxglove_keypoint_publisher_node PUBLIC ${YAML_CPP_INCLUDE_DIRS})
 
 add_executable(fake_hand_landmark_publisher src/fake_hand_landmark_publisher.cpp)
 ament_target_dependencies(fake_hand_landmark_publisher
@@ -36,7 +36,7 @@ ament_target_dependencies(fake_hand_landmark_publisher
 
 # Install executables
 install(TARGETS
-  foxglove_keypoint_node
+  foxglove_keypoint_publisher_node
   fake_hand_landmark_publisher
   DESTINATION lib/${PROJECT_NAME}
 )

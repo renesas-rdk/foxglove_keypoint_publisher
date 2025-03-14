@@ -48,9 +48,9 @@ def generate_launch_description():
     )
 
     # Add foxglove keypoint publisher node with only the config file
-    foxglove_keypoint_node = Node(
+    foxglove_keypoint_publisher_node = Node(
         package='foxglove_keypoint_publisher',
-        executable='foxglove_keypoint_node',
+        executable='foxglove_keypoint_publisher_node',
         name='foxglove_keypoint_publisher',
         parameters=[{
             'config_file': hand_config_path,
@@ -66,5 +66,5 @@ def generate_launch_description():
     return LaunchDescription([
         image_publisher_node,
         fake_landmark_publisher,
-        foxglove_keypoint_node
+        foxglove_keypoint_publisher_node
     ])
