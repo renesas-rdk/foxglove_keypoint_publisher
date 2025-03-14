@@ -1,0 +1,104 @@
+# Configuration for visualizing hand landmarks with 21 keypoints
+
+# Number of keypoints in the model
+num_keypoints: 21
+
+# Connection pairs for hand landmarks
+# Format: Each sublist defines a connection between two keypoint indices
+connections:
+  # Thumb connections
+  - [0, 1]
+  - [1, 2]
+  - [2, 3]
+  - [3, 4]
+
+  # Index finger connections
+  - [0, 5]
+  - [5, 6]
+  - [6, 7]
+  - [7, 8]
+
+  # Middle finger connections
+  - [0, 9]
+  - [9, 10]
+  - [10, 11]
+  - [11, 12]
+
+  # Ring finger connections
+  - [0, 13]
+  - [13, 14]
+  - [14, 15]
+  - [15, 16]
+
+  # Pinky finger connections
+  - [0, 17]
+  - [17, 18]
+  - [18, 19]
+  - [19, 20]
+
+# Default color for all keypoints (used if individual colors are not specified)
+# Format: [r, g, b, a] with values between 0.0 and 1.0
+keypoint_color: [0.0, 1.0, 0.0, 1.0]  # Green
+
+# Individual keypoint colors (overrides default color)
+# Format: {id: keypoint_id, color: [r, g, b, a]}
+keypoint_colors:
+  # Wrist (white)
+  - id: 0
+    color: [1.0, 1.0, 1.0, 1.0]
+
+  # Thumb keypoints (red)
+  - id: 1
+    color: [1.0, 0.0, 0.0, 1.0]
+  - id: 2
+    color: [1.0, 0.0, 0.0, 1.0]
+  - id: 3
+    color: [1.0, 0.0, 0.0, 1.0]
+  - id: 4
+    color: [1.0, 0.0, 0.0, 1.0]
+
+  # Index finger keypoints (yellow)
+  - id: 5
+    color: [1.0, 1.0, 0.0, 1.0]
+  - id: 6
+    color: [1.0, 1.0, 0.0, 1.0]
+  - id: 7
+    color: [1.0, 1.0, 0.0, 1.0]
+  - id: 8
+    color: [1.0, 1.0, 0.0, 1.0]
+
+  # Middle finger keypoints (green)
+  - id: 9
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 10
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 11
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 12
+    color: [0.0, 1.0, 0.0, 1.0]
+
+  # Ring finger keypoints (cyan)
+  - id: 13
+    color: [0.0, 1.0, 1.0, 1.0]
+  - id: 14
+    color: [0.0, 1.0, 1.0, 1.0]
+  - id: 15
+    color: [0.0, 1.0, 1.0, 1.0]
+  - id: 16
+    color: [0.0, 1.0, 1.0, 1.0]
+
+  # Pinky finger keypoints (magenta)
+  - id: 17
+    color: [1.0, 0.0, 1.0, 1.0]
+  - id: 18
+    color: [1.0, 0.0, 1.0, 1.0]
+  - id: 19
+    color: [1.0, 0.0, 1.0, 1.0]
+  - id: 20
+    color: [1.0, 0.0, 1.0, 1.0]
+
+keypoint_thickness: 1.5
+
+# Connection visualization - single color for all connections
+connection_color: [0.0, 0.0, 1.0, 1.0]  # Blue
+connection_thickness: 1.0

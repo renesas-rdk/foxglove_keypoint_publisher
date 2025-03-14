@@ -1,0 +1,83 @@
+# Configuration for visualizing human body pose with 17 keypoints (COCO format)
+
+# Number of keypoints in the model
+num_keypoints: 17
+
+# Connection pairs for body pose
+# Format: Each sublist defines a connection between two keypoint indices
+connections:
+  # Head/neck connections
+  - [0, 1]   # Nose to neck
+  - [1, 14]  # Neck to right eye
+  - [14, 16] # Right eye to right ear
+  - [1, 15]  # Neck to left eye
+  - [15, 17] # Left eye to left ear
+
+  # Upper body connections
+  - [1, 2]   # Neck to right shoulder
+  - [2, 3]   # Right shoulder to right elbow
+  - [3, 4]   # Right elbow to right wrist
+  - [1, 5]   # Neck to left shoulder
+  - [5, 6]   # Left shoulder to left elbow
+  - [6, 7]   # Left elbow to left wrist
+
+  # Lower body connections
+  - [1, 8]   # Neck to right hip
+  - [8, 9]   # Right hip to right knee
+  - [9, 10]  # Right knee to right ankle
+  - [1, 11]  # Neck to left hip
+  - [11, 12] # Left hip to left knee
+  - [12, 13] # Left knee to left ankle
+
+# Individual keypoint colors
+# Format: {id: keypoint_id, color: [r, g, b, a]}
+keypoint_colors:
+  # Face keypoints (red)
+  - id: 0   # Nose
+    color: [1.0, 0.0, 0.0, 1.0]
+
+  # Main body joint (white)
+  - id: 1   # Neck
+    color: [1.0, 1.0, 1.0, 1.0]
+
+  # Right side keypoints (blue)
+  - id: 2   # Right shoulder
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 3   # Right elbow
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 4   # Right wrist
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 8   # Right hip
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 9   # Right knee
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 10  # Right ankle
+    color: [0.0, 0.0, 1.0, 1.0]
+  - id: 14  # Right eye
+    color: [1.0, 0.7, 0.0, 1.0]
+  - id: 16  # Right ear
+    color: [1.0, 0.5, 0.0, 1.0]
+
+  # Left side keypoints (green)
+  - id: 5   # Left shoulder
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 6   # Left elbow
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 7   # Left wrist
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 11  # Left hip
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 12  # Left knee
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 13  # Left ankle
+    color: [0.0, 1.0, 0.0, 1.0]
+  - id: 15  # Left eye
+    color: [1.0, 0.7, 0.0, 1.0]
+  - id: 17  # Left ear
+    color: [1.0, 0.5, 0.0, 1.0]
+
+keypoint_thickness: 3.0
+
+# Single color for all connections
+connection_color: [0.0, 0.5, 1.0, 0.8]
+connection_thickness: 1.2

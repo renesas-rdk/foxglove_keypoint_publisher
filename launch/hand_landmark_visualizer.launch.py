@@ -9,11 +9,14 @@ def generate_launch_description():
     pkg_dir = get_package_share_directory('foxglove_keypoint_publisher')
     test_image_path = os.path.join(pkg_dir, 'config/test/hand.jpg')
 
+    # Get pose config path
+    hand_config_path = os.path.join(pkg_dir, 'config/poses/hand_landmarks.yaml')
+
     # Get image size
     image = cv2.imread(test_image_path)
     image_height, image_width, _ = image.shape
 
-    # Create image publisher node with camera frame id
+    # Create image publisher node
     image_publisher_node = Node(
         package='image_publisher',
         executable='image_publisher_node',
@@ -44,14 +47,17 @@ def generate_launch_description():
         output='screen'
     )
 
-    # Add foxglove keypoint publisher node
+    # Add foxglove keypoint publisher node with only the config file
     foxglove_keypoint_node = Node(
         package='foxglove_keypoint_publisher',
         executable='foxglove_keypoint_node',
         name='foxglove_keypoint_publisher',
+        parameters=[{
+            'config_file': hand_config_path,
+        }],
         remappings=[
-            ('/hand_landmarks', '/fake_hand_landmark_publisher/hand_landmarks'),
-            ('/hand_annotations', '/hand_annotations')
+            ('/keypoint_poses', '/fake_hand_landmark_publisher/hand_landmarks'),
+            ('/keypoint_visualization', '/keypoint_visualization')
         ],
         output='screen'
     )

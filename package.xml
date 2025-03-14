@@ -3,7 +3,7 @@
 <package format="3">
   <name>foxglove_keypoint_publisher</name>
   <version>0.1.0</version>
-  <description>ROS2 package for publishing keypoints as Foxglove image annotations</description>
+  <description>ROS2 package for publishing keypoint poses as Foxglove image annotations for visualization</description>
   <maintainer email="baoan.du.xj@renesas.com">Baoan Du</maintainer>
   <license>MIT</license>
 
@@ -13,6 +13,9 @@
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
   <depend>foxglove_msgs</depend>
+  <depend>yaml-cpp</depend>
+
+  <exec_depend>image_publisher</exec_depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

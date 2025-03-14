@@ -8,10 +8,10 @@ endif()
 # Find dependencies
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
-find_package(vision_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(foxglove_msgs REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 # Include directories
 include_directories(include)
@@ -24,6 +24,8 @@ ament_target_dependencies(foxglove_keypoint_node
   std_msgs
   foxglove_msgs
 )
+target_link_libraries(foxglove_keypoint_node ${YAML_CPP_LIBRARIES})
+target_include_directories(foxglove_keypoint_node PUBLIC ${YAML_CPP_INCLUDE_DIRS})
 
 add_executable(fake_hand_landmark_publisher src/fake_hand_landmark_publisher.cpp)
 ament_target_dependencies(fake_hand_landmark_publisher
