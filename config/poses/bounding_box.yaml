@@ -1,0 +1,41 @@
+# Configuration for visualizing bounding boxes
+
+# Bounding box has 8 corners (vertices)
+num_keypoints: 8
+
+# Connection pairs for bounding box edges
+# Format: Each sublist defines a connection between two corner indices
+connections:
+  # Bottom face connections
+  - [0, 1]
+  - [1, 2]
+  - [2, 3]
+  - [3, 0]
+
+  # Top face connections
+  - [4, 5]
+  - [5, 6]
+  - [6, 7]
+  - [7, 4]
+
+  # Vertical connections
+  - [0, 4]
+  - [1, 5]
+  - [2, 6]
+  - [3, 7]
+
+# Default color for all box corners (vertices)
+# Format: [r, g, b, a] with values between 0.0 and 1.0
+keypoint_color: [0.0, 1.0, 0.0, 1.0]  # Green
+
+# Keypoint visualization properties
+keypoint_thickness: 2.0
+
+# Connection/edge visualization properties
+connection_color: [0.0, 1.0, 0.0, 1.0]  # Green
+connection_thickness: 1.5
+
+# Optional: Individual corner colors if needed
+# keypoint_colors:
+#   - id: 0
+#     color: [1.0, 0.0, 0.0, 1.0]  # Example for distinguishing front/back
