@@ -29,11 +29,11 @@ connections:
 keypoint_color: [0.0, 1.0, 0.0, 1.0]  # Green
 
 # Keypoint visualization properties
-keypoint_thickness: 2.0
+keypoint_thickness: 1.0
 
 # Connection/edge visualization properties
 connection_color: [0.0, 1.0, 0.0, 1.0]  # Green
-connection_thickness: 1.5
+connection_thickness: 1.0
 
 # Optional: Individual corner colors if needed
 # keypoint_colors:
