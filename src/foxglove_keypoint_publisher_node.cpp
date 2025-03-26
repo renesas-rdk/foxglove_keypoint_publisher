@@ -244,32 +244,50 @@ private:
       return;
     }
 
-    // Check if the number of poses matches our expectation
-    if (msg->poses.size() != static_cast<size_t>(num_keypoints_))
-    {
-      RCLCPP_WARN(this->get_logger(),
-                  "Received %zu keypoints but expected %d. This may cause incorrect visualizations.", msg->poses.size(),
-                  num_keypoints_);
-    }
-
     // Create annotation message
     foxglove_msgs::msg::ImageAnnotations annotations;
 
-    // Extract keypoints from the poses
-    std::vector<foxglove_msgs::msg::Point2> keypoints;
+    // Determine how many distinct objects/hands we're dealing with
+    size_t num_objects = 1;  // Default to single object
 
-    // Process each pose in the array and create individual point annotations to support per-keypoint colors
+    // If the number of poses is a multiple of our expected keypoints per object,
+    // this suggests we have multiple objects
+    if (msg->poses.size() % static_cast<size_t>(num_keypoints_) == 0)
+    {
+      num_objects = msg->poses.size() / static_cast<size_t>(num_keypoints_);
+      RCLCPP_DEBUG(this->get_logger(), "Detected %zu objects with %d keypoints each", num_objects, num_keypoints_);
+    }
+    else
+    {
+      RCLCPP_WARN(this->get_logger(),
+                  "Received %zu keypoints which isn't evenly divisible by the expected %d keypoints per object. "
+                  "This may cause incorrect visualizations.",
+                  msg->poses.size(), num_keypoints_);
+    }
+
+    // Extract keypoints from the poses, organizing by object
+    std::vector<std::vector<foxglove_msgs::msg::Point2>> object_keypoints(num_objects);
+
+    // First, process each pose in the array and create individual point annotations
     for (size_t i = 0; i < msg->poses.size(); i++)
     {
       const auto& pose = msg->poses[i];
+      size_t object_idx = i / static_cast<size_t>(num_keypoints_);
+      size_t keypoint_idx = i % static_cast<size_t>(num_keypoints_);
+
+      if (object_idx >= num_objects)
+      {
+        RCLCPP_ERROR(this->get_logger(), "Invalid object index calculated: %zu", object_idx);
+        continue;
+      }
 
       // Use the pose position as the keypoint location
       foxglove_msgs::msg::Point2 point;
       point.x = pose.position.x;
       point.y = pose.position.y;
 
-      // Add to our keypoints collection for connections
-      keypoints.push_back(point);
+      // Add to our keypoints collection for connections, organizing by object
+      object_keypoints[object_idx].push_back(point);
 
       // Create individual point annotation for this keypoint (to support per-keypoint colors)
       foxglove_msgs::msg::PointsAnnotation point_annotation;
@@ -277,10 +295,10 @@ private:
 
       // Set color based on keypoint index, use default if out of range
       foxglove_msgs::msg::Color keypoint_color;
-      if (i < keypoint_colors_.size())
+      if (keypoint_idx < keypoint_colors_.size())
       {
-        point_annotation.outline_color = keypoint_colors_[i];
-        point_annotation.fill_color = keypoint_colors_[i];
+        point_annotation.outline_color = keypoint_colors_[keypoint_idx];
+        point_annotation.fill_color = keypoint_colors_[keypoint_idx];
       }
       else
       {
@@ -301,9 +319,11 @@ private:
       annotations.points.push_back(point_annotation);
     }
 
-    // Now create connections between landmarks (lines) using a single color
-    if (!keypoints.empty())
+    // Now process connections for each object separately
+    for (size_t object_idx = 0; object_idx < num_objects; object_idx++)
     {
+      const auto& keypoints = object_keypoints[object_idx];
+
       // Process each connection pair and create individual line annotations
       for (const auto& connection : connections_)
       {
