@@ -35,6 +35,11 @@ keypoint_thickness: 1.0
 connection_color: [0.0, 1.0, 0.0, 1.0]  # Green
 connection_thickness: 1.0
 
+# Text label properties
+text_color: [1.0, 1.0, 0.0, 1.0]  # Yellow for better visibility
+text_background_color: [0.0, 0.0, 0.0, 0.5]  # Semi-transparent black background
+text_font_size: 14.0  # Larger font size for readability
+
 # Optional: Individual corner colors if needed
 # keypoint_colors:
 #   - id: 0

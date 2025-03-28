@@ -94,16 +94,16 @@ private:
   {
     RCLCPP_INFO(this->get_logger(), "Loading configuration from file: %s", config_file.c_str());
 
-    YAML::Node config = YAML::LoadFile(config_file);
+    config_ = YAML::LoadFile(config_file);
 
     // Clear existing configuration
     connections_.clear();
     keypoint_colors_.clear();
 
     // Read expected number of keypoints
-    if (config["num_keypoints"])
+    if (config_["num_keypoints"])
     {
-      num_keypoints_ = config["num_keypoints"].as<int>();
+      num_keypoints_ = config_["num_keypoints"].as<int>();
     }
     else
     {
@@ -112,9 +112,9 @@ private:
     }
 
     // Load connections from config
-    if (config["connections"])
+    if (config_["connections"])
     {
-      auto connection_nodes = config["connections"];
+      auto connection_nodes = config_["connections"];
       for (const auto& conn : connection_nodes)
       {
         if (conn.size() >= 2)
@@ -136,14 +136,14 @@ private:
     connection_color_.b = 1.0;
     connection_color_.a = 1.0;
 
-    if (config["connection_color"])
+    if (config_["connection_color"])
     {
-      load_color(config["connection_color"], connection_color_);
+      load_color(config_["connection_color"], connection_color_);
     }
 
-    if (config["connection_thickness"])
+    if (config_["connection_thickness"])
     {
-      connection_thickness_ = config["connection_thickness"].as<double>();
+      connection_thickness_ = config_["connection_thickness"].as<double>();
     }
     else
     {
@@ -151,10 +151,10 @@ private:
     }
 
     // Load keypoint colors - support either individual keypoint colors or a default color
-    if (config["keypoint_colors"])
+    if (config_["keypoint_colors"])
     {
       // Individual keypoint colors defined
-      auto keypoint_color_nodes = config["keypoint_colors"];
+      auto keypoint_color_nodes = config_["keypoint_colors"];
 
       // Pre-allocate with default green color
       foxglove_msgs::msg::Color default_color;
@@ -178,7 +178,7 @@ private:
         }
       }
     }
-    else if (config["keypoint_color"])
+    else if (config_["keypoint_color"])
     {
       // Default color for all keypoints
       foxglove_msgs::msg::Color default_color;
@@ -187,7 +187,7 @@ private:
       default_color.b = 0.0;
       default_color.a = 1.0;
 
-      load_color(config["keypoint_color"], default_color);
+      load_color(config_["keypoint_color"], default_color);
 
       keypoint_colors_.resize(num_keypoints_, default_color);
       RCLCPP_INFO(this->get_logger(), "Using single color for all keypoints");
@@ -205,13 +205,44 @@ private:
     }
 
     // Load keypoint thickness
-    if (config["keypoint_thickness"])
+    if (config_["keypoint_thickness"])
     {
-      keypoint_thickness_ = config["keypoint_thickness"].as<double>();
+      keypoint_thickness_ = config_["keypoint_thickness"].as<double>();
     }
     else
     {
       keypoint_thickness_ = 1.5;  // Default thickness
+    }
+
+    // Load text annotation properties if available
+    if (config_["text_font_size"])
+    {
+      text_font_size_ = config_["text_font_size"].as<double>();
+    }
+    else
+    {
+      text_font_size_ = 14.0;  // Default font size
+    }
+
+    // Load text color and background color
+    text_color_.r = 1.0;  // Default yellow text
+    text_color_.g = 1.0;
+    text_color_.b = 0.0;
+    text_color_.a = 1.0;
+
+    text_bg_color_.r = 0.0;  // Default semi-transparent black background
+    text_bg_color_.g = 0.0;
+    text_bg_color_.b = 0.0;
+    text_bg_color_.a = 0.7;
+
+    if (config_["text_color"])
+    {
+      load_color(config_["text_color"], text_color_);
+    }
+
+    if (config_["text_background_color"])
+    {
+      load_color(config_["text_background_color"], text_bg_color_);
     }
   }
 
@@ -267,6 +298,9 @@ private:
 
     // Extract keypoints from the poses, organizing by object
     std::vector<std::vector<foxglove_msgs::msg::Point2>> object_keypoints(num_objects);
+    std::vector<std::string> object_labels(num_objects, "");
+    std::vector<float> object_confidences(num_objects, 0.0f);
+    std::vector<int> object_class_ids(num_objects, 0);
 
     // First, process each pose in the array and create individual point annotations
     for (size_t i = 0; i < msg->poses.size(); i++)
@@ -289,12 +323,74 @@ private:
       // Add to our keypoints collection for connections, organizing by object
       object_keypoints[object_idx].push_back(point);
 
-      // Create individual point annotation for this keypoint (to support per-keypoint colors)
+      // Extract metadata from the poses for each object
+      if (keypoint_idx == 0)
+      {
+        // First point contains class_id and confidence
+        object_class_ids[object_idx] = static_cast<int>(pose.orientation.x);
+        object_confidences[object_idx] = static_cast<float>(pose.orientation.y);
+      }
+
+      // Collect class name characters from various points
+      if (keypoint_idx >= 1 && keypoint_idx <= 4)
+      {
+        std::string name_part = "";
+
+        if (keypoint_idx == 1)
+        {
+          // Extract characters 0-3 from second point
+          if (pose.orientation.x != 0)
+            name_part += static_cast<char>(pose.orientation.x);
+          if (pose.orientation.y != 0)
+            name_part += static_cast<char>(pose.orientation.y);
+          if (pose.orientation.z != 0)
+            name_part += static_cast<char>(pose.orientation.z);
+        }
+        else if (keypoint_idx == 2)
+        {
+          // Extract characters 4-7 from third point
+          if (pose.orientation.w != 1.0)
+            name_part += static_cast<char>(pose.orientation.w);
+          if (pose.orientation.x != 0)
+            name_part += static_cast<char>(pose.orientation.x);
+          if (pose.orientation.y != 0)
+            name_part += static_cast<char>(pose.orientation.y);
+          if (pose.orientation.z != 0)
+            name_part += static_cast<char>(pose.orientation.z);
+        }
+        else if (keypoint_idx == 3)
+        {
+          // Extract characters 8-11 from fourth point
+          if (pose.orientation.w != 1.0)
+            name_part += static_cast<char>(pose.orientation.w);
+          if (pose.orientation.x != 0)
+            name_part += static_cast<char>(pose.orientation.x);
+          if (pose.orientation.y != 0)
+            name_part += static_cast<char>(pose.orientation.y);
+          if (pose.orientation.z != 0)
+            name_part += static_cast<char>(pose.orientation.z);
+        }
+        else if (keypoint_idx == 4)
+        {
+          // Extract characters 12-15 from fifth point
+          if (pose.orientation.w != 1.0)
+            name_part += static_cast<char>(pose.orientation.w);
+          if (pose.orientation.x != 0)
+            name_part += static_cast<char>(pose.orientation.x);
+          if (pose.orientation.y != 0)
+            name_part += static_cast<char>(pose.orientation.y);
+          if (pose.orientation.z != 0)
+            name_part += static_cast<char>(pose.orientation.z);
+        }
+
+        object_labels[object_idx] += name_part;
+      }
+
+      // Create individual point annotation for this keypoint
       foxglove_msgs::msg::PointsAnnotation point_annotation;
       point_annotation.points.push_back(point);
 
-      // Set color based on keypoint index, use default if out of range
-      foxglove_msgs::msg::Color keypoint_color;
+      // Set color based on keypoint index
       if (keypoint_idx < keypoint_colors_.size())
       {
         point_annotation.outline_color = keypoint_colors_[keypoint_idx];
@@ -319,7 +415,7 @@ private:
       annotations.points.push_back(point_annotation);
     }
 
-    // Now process connections for each object separately
+    // Now process connections and labels for each object
     for (size_t object_idx = 0; object_idx < num_objects; object_idx++)
     {
       const auto& keypoints = object_keypoints[object_idx];
@@ -343,6 +439,70 @@ private:
           annotations.points.push_back(line_annotation);
         }
       }
+
+      // Create formatted label with class name and confidence
+      std::string label = object_labels[object_idx];
+      float confidence = object_confidences[object_idx];
+      int class_id = object_class_ids[object_idx];
+
+      // Format the display text
+      std::string display_text;
+      if (!label.empty())
+      {
+        display_text = label;
+        if (class_id > 0)
+        {
+          display_text += " #" + std::to_string(class_id);
+        }
+        if (confidence > 0)
+        {
+          char conf_str[16];
+          snprintf(conf_str, sizeof(conf_str), "%.2f", confidence);
+          display_text += " (" + std::string(conf_str) + ")";
+        }
+      }
+      else if (class_id > 0)
+      {
+        display_text = "#" + std::to_string(class_id);
+        if (confidence > 0)
+        {
+          char conf_str[16];
+          snprintf(conf_str, sizeof(conf_str), "%.2f", confidence);
+          display_text += " (" + std::string(conf_str) + ")";
+        }
+      }
+
+      if (!display_text.empty() && !keypoints.empty())
+      {
+        // Create text annotation for label
+        foxglove_msgs::msg::TextAnnotation text_annotation;
+
+        // Position label at the top-left corner (keypoint 4)
+        size_t label_point_idx = 4;  // Top-left corner for bounding box
+        if (label_point_idx < keypoints.size())
+        {
+          // For text annotation in Foxglove, the position specifies the bottom-left corner of the text
+          // So we don't need to move Y position down (which would move text below the bounding box)
+          text_annotation.position = keypoints[label_point_idx];
+
+          // No Y offset needed since we want text to start at the top-left corner
+          // The text will naturally extend upward from this point due to how text is rendered
+
+          text_annotation.text = display_text;
+
+          // Set text color from configuration
+          text_annotation.text_color = text_color_;
+
+          // Set background color from configuration
+          text_annotation.background_color = text_bg_color_;
+
+          // Set font size based on config
+          text_annotation.font_size = text_font_size_;
+
+          // Add text to annotations
+          annotations.texts.push_back(text_annotation);
+        }
+      }
     }
 
     // Publish the annotations
@@ -359,6 +519,12 @@ private:
   foxglove_msgs::msg::Color connection_color_;
   double keypoint_thickness_;
   double connection_thickness_;
+  YAML::Node config_;
+  double text_font_size_ = 14.0;
+
+  // Additional member variables for text styling
+  foxglove_msgs::msg::Color text_color_;
+  foxglove_msgs::msg::Color text_bg_color_;
 };
 
 int main(int argc, char** argv)
