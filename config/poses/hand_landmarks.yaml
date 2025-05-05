@@ -97,7 +97,7 @@ keypoint_colors:
   - id: 20
     color: [1.0, 0.0, 1.0, 1.0]
 
-keypoint_thickness: 2
+keypoint_thickness: 3
 
 # Connection visualization - single color for all connections
 connection_color: [1.0, 1.0, 1.0, 0.7]  # White
