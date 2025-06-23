@@ -1,8 +1,24 @@
-#include <rclcpp/rclcpp.hpp>
-#include <geometry_msgs/msg/pose_array.hpp>
-#include <geometry_msgs/msg/pose.hpp>
-#include <std_msgs/msg/header.hpp>
+// ********************************************************************************************************************
+// Copyright [2025] Renesas Electronics Corporation and/or its licensors. All Rights Reserved.
+//
+// The contents of this file (the "contents") are proprietary and confidential to Renesas Electronics Corporation
+// and/or its licensors ("Renesas") and subject to statutory and contractual protections.
+//
+// Unless otherwise expressly agreed in writing between Renesas and you: 1) you may not use, copy, modify, distribute,
+// display, or perform the contents; 2) you may not use any name or mark of Renesas for advertising or publicity
+// purposes or in connection with your use of the contents; 3) RENESAS MAKES NO WARRANTY OR REPRESENTATIONS ABOUT THE
+// SUITABILITY OF THE CONTENTS FOR ANY PURPOSE; THE CONTENTS ARE PROVIDED "AS IS" WITHOUT ANY EXPRESS OR IMPLIED
+// WARRANTY, INCLUDING THE IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND
+// NON-INFRINGEMENT; AND 4) RENESAS SHALL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, SPECIAL, OR CONSEQUENTIAL DAMAGES,
+// INCLUDING DAMAGES RESULTING FROM LOSS OF USE, DATA, OR PROJECTS, WHETHER IN AN ACTION OF CONTRACT OR TORT, ARISING
+// OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE CONTENTS. Third-party contents included in this file may
+// be subject to different terms.
+// ********************************************************************************************************************
 #include <cmath>
+#include <geometry_msgs/msg/pose.hpp>
+#include <geometry_msgs/msg/pose_array.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <std_msgs/msg/header.hpp>
 
 class FakeHandLandmarkPublisher : public rclcpp::Node
 {
@@ -23,8 +39,9 @@ public:
     landmark_pub_ = this->create_publisher<geometry_msgs::msg::PoseArray>("hand_landmarks", 10);
 
     // Create timer for publishing
-    timer_ = this->create_wall_timer(std::chrono::milliseconds(static_cast<int>(1000.0 / publish_rate)),
-                                     std::bind(&FakeHandLandmarkPublisher::publish_fake_landmarks, this));
+    timer_ = this->create_wall_timer(
+      std::chrono::milliseconds(static_cast<int>(1000.0 / publish_rate)),
+      std::bind(&FakeHandLandmarkPublisher::publish_fake_landmarks, this));
 
     RCLCPP_INFO(this->get_logger(), "FakeHandLandmarkPublisher initialized");
     RCLCPP_INFO(this->get_logger(), "Publishing to topic: %s", landmark_pub_->get_topic_name());
@@ -44,8 +61,7 @@ private:
     std::vector<std::pair<float, float>> landmarks = create_hand_landmarks();
 
     // Add each landmark as a pose
-    for (const auto& landmark : landmarks)
-    {
+    for (const auto & landmark : landmarks) {
       geometry_msgs::msg::Pose pose;
       pose.position.x = landmark.first;
       pose.position.y = landmark.second;
@@ -85,60 +101,59 @@ private:
 
     // Create a base set of landmarks for the hand
     std::vector<std::pair<float, float>> base_landmarks = {
-        // Wrist
-        { 0.0f, 70.0f },
+      // Wrist
+      {0.0f, 70.0f},
 
-        // Thumb (landmarks 1-4)
-        { -40.0f, 50.0f },
-        { -45.0f, 30.0f },
-        { -50.0f, 10.0f },
-        { -55.0f, -10.0f },
+      // Thumb (landmarks 1-4)
+      {-40.0f, 50.0f},
+      {-45.0f, 30.0f},
+      {-50.0f, 10.0f},
+      {-55.0f, -10.0f},
 
-        // Index finger (landmarks 5-8)
-        { -20.0f, 30.0f },
-        { -20.0f, 0.0f },
-        { -20.0f, -30.0f },
-        { -20.0f, -60.0f },
+      // Index finger (landmarks 5-8)
+      {-20.0f, 30.0f},
+      {-20.0f, 0.0f},
+      {-20.0f, -30.0f},
+      {-20.0f, -60.0f},
 
-        // Middle finger (landmarks 9-12)
-        { 0.0f, 30.0f },
-        { 0.0f, 0.0f },
-        { 0.0f, -30.0f },
-        { 0.0f, -70.0f },
+      // Middle finger (landmarks 9-12)
+      {0.0f, 30.0f},
+      {0.0f, 0.0f},
+      {0.0f, -30.0f},
+      {0.0f, -70.0f},
 
-        // Ring finger (landmarks 13-16)
-        { 20.0f, 30.0f },
-        { 20.0f, 0.0f },
-        { 20.0f, -30.0f },
-        { 20.0f, -60.0f },
+      // Ring finger (landmarks 13-16)
+      {20.0f, 30.0f},
+      {20.0f, 0.0f},
+      {20.0f, -30.0f},
+      {20.0f, -60.0f},
 
-        // Pinky (landmarks 17-20)
-        { 40.0f, 40.0f },
-        { 40.0f, 10.0f },
-        { 40.0f, -20.0f },
-        { 40.0f, -50.0f }
-    };
+      // Pinky (landmarks 17-20)
+      {40.0f, 40.0f},
+      {40.0f, 10.0f},
+      {40.0f, -20.0f},
+      {40.0f, -50.0f}};
 
     // Add finger movement - make fingers curl slightly
     double finger_curl = 15.0 * std::sin(time * 1.2);
 
     // Apply transformations to each landmark
     for (size_t i = 0; i < base_landmarks.size(); i++) {
-        const auto& base = base_landmarks[i];
+      const auto & base = base_landmarks[i];
 
-        // Apply rotation
-        float x_rot = base.first * std::cos(rotation) - base.second * std::sin(rotation);
-        float y_rot = base.first * std::sin(rotation) + base.second * std::cos(rotation);
+      // Apply rotation
+      float x_rot = base.first * std::cos(rotation) - base.second * std::sin(rotation);
+      float y_rot = base.first * std::sin(rotation) + base.second * std::cos(rotation);
 
-        // Apply finger curl to fingertips (landmarks 4, 8, 12, 16, 20)
-        if (i == 4 || i == 8 || i == 12 || i == 16 || i == 20) {
-            // Move fingertips in a curling motion
-            x_rot += finger_curl * (base.second < 0 ? -1 : 1);
-            y_rot += finger_curl * 0.5;
-        }
+      // Apply finger curl to fingertips (landmarks 4, 8, 12, 16, 20)
+      if (i == 4 || i == 8 || i == 12 || i == 16 || i == 20) {
+        // Move fingertips in a curling motion
+        x_rot += finger_curl * (base.second < 0 ? -1 : 1);
+        y_rot += finger_curl * 0.5;
+      }
 
-        // Add to center position
-        landmarks.push_back({ center_x + x_rot, center_y + y_rot });
+      // Add to center position
+      landmarks.push_back({center_x + x_rot, center_y + y_rot});
     }
 
     return landmarks;
@@ -151,7 +166,7 @@ private:
   int frame_count_;
 };
 
-int main(int argc, char** argv)
+int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);
   auto node = std::make_shared<FakeHandLandmarkPublisher>();
