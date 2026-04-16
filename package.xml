@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>foxglove_keypoint_publisher</name>
-  <version>0.1.0</version>
+  <version>1.0.0</version>
   <description>ROS2 package for publishing keypoint poses as Foxglove image annotations for visualization</description>
   <maintainer email="baoan.du.xj@renesas.com">Baoan Du</maintainer>
   <license>Apache License 2.0</license>
@@ -12,6 +12,7 @@
   <depend>rclcpp</depend>
   <depend>geometry_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>diagnostic_msgs</depend>
   <depend>foxglove_msgs</depend>
   <depend>yaml-cpp</depend>
 

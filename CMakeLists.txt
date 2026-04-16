@@ -12,6 +12,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(foxglove_msgs REQUIRED)
 find_package(yaml-cpp REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 
 # Include directories
 include_directories(include)
@@ -34,10 +35,18 @@ ament_target_dependencies(fake_hand_landmark_publisher
   std_msgs
 )
 
+add_executable(inference_timing_overlay_node src/inference_timing_overlay_node.cpp)
+ament_target_dependencies(inference_timing_overlay_node
+  rclcpp
+  diagnostic_msgs
+  foxglove_msgs
+)
+
 # Install executables
 install(TARGETS
   foxglove_keypoint_publisher_node
   fake_hand_landmark_publisher
+  inference_timing_overlay_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
