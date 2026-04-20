@@ -21,10 +21,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sstream>
 
-// Keys expected in the DiagnosticStatus values array (from encode_inference_timing_diagnostic)
-static constexpr const char * KEY_PREPROCESS = "Preprocess Time (ms)";
-static constexpr const char * KEY_INFERENCE = "Inference Time (ms)";
-static constexpr const char * KEY_POSTPROCESS = "Postprocess Time (ms)";
+// Keys are read dynamically from the DiagnosticStatus values array
 
 class InferenceTimingOverlayNode : public rclcpp::Node
 {
@@ -66,79 +63,60 @@ public:
   }
 
 private:
-  void timing_callback(const diagnostic_msgs::msg::DiagnosticStatus::SharedPtr msg)
+  foxglove_msgs::msg::TextAnnotation make_text(
+    double row, const std::string & content, bool is_title)
   {
-    float preprocess_ms = 0.0f;
-    float inference_ms = 0.0f;
-    float postprocess_ms = 0.0f;
+    foxglove_msgs::msg::TextAnnotation text;
+    text.position.x = overlay_x_;
+    text.position.y = overlay_y_ + row * line_spacing_;
+    text.text = content;
 
-    for (const auto & kv : msg->values) {
-      if (kv.key == KEY_PREPROCESS) {
-        preprocess_ms = std::stof(kv.value);
-      } else if (kv.key == KEY_INFERENCE) {
-        inference_ms = std::stof(kv.value);
-      } else if (kv.key == KEY_POSTPROCESS) {
-        postprocess_ms = std::stof(kv.value);
-      }
+    if (is_title) {
+      text.text_color.r = 1.0;
+      text.text_color.g = 0.9;
+      text.text_color.b = 0.2;
+      text.text_color.a = 1.0;
+    } else {
+      text.text_color.r = 1.0;
+      text.text_color.g = 1.0;
+      text.text_color.b = 1.0;
+      text.text_color.a = 1.0;
     }
 
-    float total_ms = preprocess_ms + inference_ms + postprocess_ms;
+    text.background_color.r = 0.0;
+    text.background_color.g = 0.0;
+    text.background_color.b = 0.0;
+    text.background_color.a = 0.6;
 
+    text.font_size = font_size_;
+    return text;
+  }
+
+  void timing_callback(const diagnostic_msgs::msg::DiagnosticStatus::SharedPtr msg)
+  {
     foxglove_msgs::msg::ImageAnnotations annotations;
-
-    // Helper to build a text annotation at a given row offset
-    auto make_text = [&](double row, const std::string & content, bool is_title) {
-      foxglove_msgs::msg::TextAnnotation text;
-      text.position.x = overlay_x_;
-      text.position.y = overlay_y_ + row * line_spacing_;
-      text.text = content;
-
-      if (is_title) {
-        // Yellow title
-        text.text_color.r = 1.0;
-        text.text_color.g = 0.9;
-        text.text_color.b = 0.2;
-        text.text_color.a = 1.0;
-      } else {
-        // White body text
-        text.text_color.r = 1.0;
-        text.text_color.g = 1.0;
-        text.text_color.b = 1.0;
-        text.text_color.a = 1.0;
-      }
-
-      // Semi-transparent dark background for readability
-      text.background_color.r = 0.0;
-      text.background_color.g = 0.0;
-      text.background_color.b = 0.0;
-      text.background_color.a = 0.6;
-
-      text.font_size = font_size_;
-      return text;
-    };
 
     // Row 0: model title from msg->name
     annotations.texts.push_back(make_text(0.0, msg->name, true));
 
-    // Rows 1-4: timing values
-    struct Line
-    {
-      std::string label;
-      float value_ms;
-    };
+    float total_ms = 0.0f;
+    double row = 1.0;
 
-    std::vector<Line> lines = {
-      {"Pre:   ", preprocess_ms},
-      {"Infer: ", inference_ms},
-      {"Post:  ", postprocess_ms},
-      {"Total: ", total_ms},
-    };
+    for (const auto & kv : msg->values) {
+      float value_ms = std::stof(kv.value);
+      total_ms += value_ms;
 
-    for (size_t i = 0; i < lines.size(); ++i) {
       std::ostringstream oss;
-      oss << lines[i].label << std::fixed << std::setprecision(decimal_places_) << lines[i].value_ms
-          << " ms";
-      annotations.texts.push_back(make_text(static_cast<double>(i + 1), oss.str(), false));
+      oss << kv.key << ": " << std::fixed << std::setprecision(decimal_places_) << value_ms;
+      annotations.texts.push_back(make_text(row, oss.str(), false));
+      row += 1.0;
+    }
+
+    // Total row
+    {
+      std::ostringstream oss;
+      oss << "Total: " << std::fixed << std::setprecision(decimal_places_) << total_ms << " ms";
+      annotations.texts.push_back(make_text(row, oss.str(), false));
     }
 
     annotation_pub_->publish(annotations);
