@@ -42,7 +42,7 @@ public:
     overlay_y_ = this->get_parameter("overlay_y").as_double();
     line_spacing_ = this->get_parameter("line_spacing").as_double();
     font_size_ = this->get_parameter("font_size").as_double();
-    decimal_places_ = this->get_parameter("decimal_places").as_int();
+    decimal_places_ = static_cast<int>(this->get_parameter("decimal_places").as_int());
 
     // Publisher: foxglove ImageAnnotations on a remappable topic
     annotation_pub_ = this->create_publisher<foxglove_msgs::msg::ImageAnnotations>(

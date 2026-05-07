@@ -32,8 +32,8 @@ public:
 
     // Get parameters
     double publish_rate = this->get_parameter("publish_rate").as_double();
-    image_width_ = this->get_parameter("image_width").as_int();
-    image_height_ = this->get_parameter("image_height").as_int();
+    image_width_ = static_cast<int>(this->get_parameter("image_width").as_int());
+    image_height_ = static_cast<int>(this->get_parameter("image_height").as_int());
 
     // Create publisher for hand landmarks
     landmark_pub_ = this->create_publisher<geometry_msgs::msg::PoseArray>("hand_landmarks", 10);
@@ -96,8 +96,8 @@ private:
     double rotation = 0.2 * std::sin(time * 0.5);  // Subtle rotation angle in radians
 
     // Center of the hand in the image
-    float center_x = image_width_ / 2.0 + wave_x;
-    float center_y = image_height_ / 2.0 + wave_y;
+    float center_x = static_cast<float>(image_width_ / 2.0 + wave_x);
+    float center_y = static_cast<float>(image_height_ / 2.0 + wave_y);
 
     // Create a base set of landmarks for the hand
     std::vector<std::pair<float, float>> base_landmarks = {
@@ -142,14 +142,14 @@ private:
       const auto & base = base_landmarks[i];
 
       // Apply rotation
-      float x_rot = base.first * std::cos(rotation) - base.second * std::sin(rotation);
-      float y_rot = base.first * std::sin(rotation) + base.second * std::cos(rotation);
+      float x_rot = static_cast<float>(base.first * std::cos(rotation) - base.second * std::sin(rotation));
+      float y_rot = static_cast<float>(base.first * std::sin(rotation) + base.second * std::cos(rotation));
 
       // Apply finger curl to fingertips (landmarks 4, 8, 12, 16, 20)
       if (i == 4 || i == 8 || i == 12 || i == 16 || i == 20) {
         // Move fingertips in a curling motion
-        x_rot += finger_curl * (base.second < 0 ? -1 : 1);
-        y_rot += finger_curl * 0.5;
+        x_rot += static_cast<float>(finger_curl * (base.second < 0 ? -1 : 1));
+        y_rot += static_cast<float>(finger_curl * 0.5);
       }
 
       // Add to center position
