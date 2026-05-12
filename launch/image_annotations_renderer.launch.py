@@ -137,6 +137,7 @@ def generate_launch_description():
                 "annotation_qos_reliability": "best_effort",
                 "qos_depth": 1,
                 "anti_aliasing": True,
+                "render_text": True,
             }
         ],
         output="screen",

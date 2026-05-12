@@ -15,6 +15,7 @@
 // subject to different terms.
 // ********************************************************************************************************************
 #include <algorithm>
+#include <array>
 #include <builtin_interfaces/msg/time.hpp>
 #include <cmath>
 #include <cstdint>
@@ -24,6 +25,7 @@
 #include <foxglove_msgs/msg/image_annotations.hpp>
 #include <foxglove_msgs/msg/point2.hpp>
 #include <foxglove_msgs/msg/points_annotation.hpp>
+#include <foxglove_msgs/msg/text_annotation.hpp>
 #include <memory>
 #include <mutex>
 #include <rclcpp/rclcpp.hpp>
@@ -271,11 +273,287 @@ bool has_drawable_points(const std::vector<foxglove_msgs::msg::ImageAnnotations>
   return false;
 }
 
+bool has_drawable_texts(const std::vector<foxglove_msgs::msg::ImageAnnotations> & annotations)
+{
+  for (const auto & group : annotations) {
+    if (std::any_of(group.texts.begin(), group.texts.end(), [](const auto & text) {
+          return !text.text.empty() && text.font_size > 0.0 && has_visible_color(text.text_color);
+        })) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const std::array<std::uint8_t, 7> & glyph_rows(char c)
+{
+  static constexpr std::array<std::uint8_t, 7> blank = {0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  static constexpr std::array<std::uint8_t, 7> question = {0x0E, 0x11, 0x01, 0x02,
+                                                           0x04, 0x00, 0x04};
+
+  switch (c) {
+    case ' ':
+      return blank;
+    case '!': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x04, 0x04, 0x04, 0x04,
+                                                            0x04, 0x00, 0x04};
+      return glyph;
+    }
+    case '#': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0A, 0x1F, 0x0A, 0x0A,
+                                                            0x1F, 0x0A, 0x00};
+      return glyph;
+    }
+    case '%': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x19, 0x19, 0x02, 0x04,
+                                                            0x08, 0x13, 0x13};
+      return glyph;
+    }
+    case '(': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x02, 0x04, 0x08, 0x08,
+                                                            0x08, 0x04, 0x02};
+      return glyph;
+    }
+    case ')': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x08, 0x04, 0x02, 0x02,
+                                                            0x02, 0x04, 0x08};
+      return glyph;
+    }
+    case '+': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x00, 0x04, 0x04, 0x1F,
+                                                            0x04, 0x04, 0x00};
+      return glyph;
+    }
+    case ',': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x00, 0x00, 0x00, 0x00,
+                                                            0x00, 0x04, 0x08};
+      return glyph;
+    }
+    case '-': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x00, 0x00, 0x00, 0x1F,
+                                                            0x00, 0x00, 0x00};
+      return glyph;
+    }
+    case '.': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x00, 0x00, 0x00, 0x00,
+                                                            0x00, 0x0C, 0x0C};
+      return glyph;
+    }
+    case '/': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x01, 0x01, 0x02, 0x04,
+                                                            0x08, 0x10, 0x10};
+      return glyph;
+    }
+    case '0': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x13, 0x15,
+                                                            0x19, 0x11, 0x0E};
+      return glyph;
+    }
+    case '1': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x04, 0x0C, 0x04, 0x04,
+                                                            0x04, 0x04, 0x0E};
+      return glyph;
+    }
+    case '2': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x01, 0x02,
+                                                            0x04, 0x08, 0x1F};
+      return glyph;
+    }
+    case '3': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1E, 0x01, 0x01, 0x0E,
+                                                            0x01, 0x01, 0x1E};
+      return glyph;
+    }
+    case '4': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x02, 0x06, 0x0A, 0x12,
+                                                            0x1F, 0x02, 0x02};
+      return glyph;
+    }
+    case '5': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x10, 0x10, 0x1E,
+                                                            0x01, 0x01, 0x1E};
+      return glyph;
+    }
+    case '6': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x06, 0x08, 0x10, 0x1E,
+                                                            0x11, 0x11, 0x0E};
+      return glyph;
+    }
+    case '7': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x01, 0x02, 0x04,
+                                                            0x08, 0x08, 0x08};
+      return glyph;
+    }
+    case '8': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x11, 0x0E,
+                                                            0x11, 0x11, 0x0E};
+      return glyph;
+    }
+    case '9': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x11, 0x0F,
+                                                            0x01, 0x02, 0x0C};
+      return glyph;
+    }
+    case ':': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x00, 0x0C, 0x0C, 0x00,
+                                                            0x0C, 0x0C, 0x00};
+      return glyph;
+    }
+    case '?':
+      return question;
+    case 'A': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x11, 0x1F,
+                                                            0x11, 0x11, 0x11};
+      return glyph;
+    }
+    case 'B': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1E, 0x11, 0x11, 0x1E,
+                                                            0x11, 0x11, 0x1E};
+      return glyph;
+    }
+    case 'C': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x10, 0x10,
+                                                            0x10, 0x11, 0x0E};
+      return glyph;
+    }
+    case 'D': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1E, 0x11, 0x11, 0x11,
+                                                            0x11, 0x11, 0x1E};
+      return glyph;
+    }
+    case 'E': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x10, 0x10, 0x1E,
+                                                            0x10, 0x10, 0x1F};
+      return glyph;
+    }
+    case 'F': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x10, 0x10, 0x1E,
+                                                            0x10, 0x10, 0x10};
+      return glyph;
+    }
+    case 'G': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x10, 0x17,
+                                                            0x11, 0x11, 0x0E};
+      return glyph;
+    }
+    case 'H': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x11, 0x1F,
+                                                            0x11, 0x11, 0x11};
+      return glyph;
+    }
+    case 'I': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x04, 0x04, 0x04,
+                                                            0x04, 0x04, 0x0E};
+      return glyph;
+    }
+    case 'J': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x07, 0x02, 0x02, 0x02,
+                                                            0x12, 0x12, 0x0C};
+      return glyph;
+    }
+    case 'K': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x12, 0x14, 0x18,
+                                                            0x14, 0x12, 0x11};
+      return glyph;
+    }
+    case 'L': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x10, 0x10, 0x10, 0x10,
+                                                            0x10, 0x10, 0x1F};
+      return glyph;
+    }
+    case 'M': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x1B, 0x15, 0x15,
+                                                            0x11, 0x11, 0x11};
+      return glyph;
+    }
+    case 'N': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x19, 0x15, 0x13,
+                                                            0x11, 0x11, 0x11};
+      return glyph;
+    }
+    case 'O': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x11, 0x11,
+                                                            0x11, 0x11, 0x0E};
+      return glyph;
+    }
+    case 'P': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1E, 0x11, 0x11, 0x1E,
+                                                            0x10, 0x10, 0x10};
+      return glyph;
+    }
+    case 'Q': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0E, 0x11, 0x11, 0x11,
+                                                            0x15, 0x12, 0x0D};
+      return glyph;
+    }
+    case 'R': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1E, 0x11, 0x11, 0x1E,
+                                                            0x14, 0x12, 0x11};
+      return glyph;
+    }
+    case 'S': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x0F, 0x10, 0x10, 0x0E,
+                                                            0x01, 0x01, 0x1E};
+      return glyph;
+    }
+    case 'T': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x04, 0x04, 0x04,
+                                                            0x04, 0x04, 0x04};
+      return glyph;
+    }
+    case 'U': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x11, 0x11,
+                                                            0x11, 0x11, 0x0E};
+      return glyph;
+    }
+    case 'V': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x11, 0x11,
+                                                            0x11, 0x0A, 0x04};
+      return glyph;
+    }
+    case 'W': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x11, 0x15,
+                                                            0x15, 0x15, 0x0A};
+      return glyph;
+    }
+    case 'X': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x0A, 0x04,
+                                                            0x0A, 0x11, 0x11};
+      return glyph;
+    }
+    case 'Y': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x11, 0x11, 0x0A, 0x04,
+                                                            0x04, 0x04, 0x04};
+      return glyph;
+    }
+    case 'Z': {
+      static constexpr std::array<std::uint8_t, 7> glyph = {0x1F, 0x01, 0x02, 0x04,
+                                                            0x08, 0x10, 0x1F};
+      return glyph;
+    }
+    default:
+      return question;
+  }
+}
+
+char normalize_text_char(char c)
+{
+  const unsigned char value = static_cast<unsigned char>(c);
+  if (value < 0x20U || value > 0x7EU) {
+    return '?';
+  }
+  if (c >= 'a' && c <= 'z') {
+    return static_cast<char>(c - 'a' + 'A');
+  }
+  return c;
+}
+
 class RawImagePainter
 {
 public:
-  RawImagePainter(sensor_msgs::msg::Image & image, ImageFormat format, bool anti_aliasing)
-  : image_(image), format_(format), anti_aliasing_(anti_aliasing)
+  RawImagePainter(
+    sensor_msgs::msg::Image & image, ImageFormat format, bool anti_aliasing, bool render_text)
+  : image_(image), format_(format), anti_aliasing_(anti_aliasing), render_text_(render_text)
   {
   }
 
@@ -292,6 +570,13 @@ public:
       for (const auto & points : group.points) {
         if (points.type == foxglove_msgs::msg::PointsAnnotation::POINTS) {
           draw_points(points);
+        }
+      }
+    }
+    if (render_text_) {
+      for (const auto & group : annotations) {
+        for (const auto & text : group.texts) {
+          draw_text(text);
         }
       }
     }
@@ -381,6 +666,30 @@ private:
         set_pixel_unchecked(x, y, color);
       }
     }
+  }
+
+  void fill_rect(int x0, int y0, int x1, int y1, const OverlayColor & color)
+  {
+    if (color.a == 0U) {
+      return;
+    }
+    x0 = std::max(0, x0);
+    y0 = std::max(0, y0);
+    x1 = std::min(static_cast<int>(image_.width) - 1, x1);
+    y1 = std::min(static_cast<int>(image_.height) - 1, y1);
+    if (x0 > x1 || y0 > y1) {
+      return;
+    }
+    for (int y = y0; y <= y1; ++y) {
+      for (int x = x0; x <= x1; ++x) {
+        set_pixel_unchecked(x, y, color);
+      }
+    }
+  }
+
+  void draw_scaled_pixel(int x, int y, int scale, const OverlayColor & color)
+  {
+    fill_rect(x, y, x + scale - 1, y + scale - 1, color);
   }
 
   void stamp_circle_aa(int center_x, int center_y, double radius, const OverlayColor & color)
@@ -532,6 +841,46 @@ private:
     }
   }
 
+  void draw_text(const foxglove_msgs::msg::TextAnnotation & text)
+  {
+    if (text.text.empty() || text.font_size <= 0.0 || text.text_color.a <= 0.0) {
+      return;
+    }
+
+    constexpr int glyph_width = 5;
+    constexpr int glyph_height = 7;
+    constexpr int glyph_spacing = 1;
+    const int scale = std::max(1, static_cast<int>(std::floor(text.font_size / glyph_height)));
+    const int char_advance = (glyph_width + glyph_spacing) * scale;
+    const int text_width = std::max(0, static_cast<int>(text.text.size()) * char_advance - scale);
+    const int text_height = glyph_height * scale;
+    const int left = static_cast<int>(std::lround(text.position.x));
+    const int top = static_cast<int>(std::lround(text.position.y)) - text_height;
+    const int padding = std::max(1, scale);
+
+    if (text.background_color.a > 0.0) {
+      fill_rect(
+        left - padding, top - padding, left + text_width + padding - 1,
+        top + text_height + padding - 1, to_overlay_color(text.background_color));
+    }
+
+    const OverlayColor text_color = to_overlay_color(text.text_color);
+    int cursor_x = left;
+    for (const char raw_char : text.text) {
+      const auto & rows = glyph_rows(normalize_text_char(raw_char));
+      for (int row = 0; row < glyph_height; ++row) {
+        for (int col = 0; col < glyph_width; ++col) {
+          const bool set =
+            (rows[static_cast<std::size_t>(row)] & (1U << (glyph_width - 1 - col))) != 0U;
+          if (set) {
+            draw_scaled_pixel(cursor_x + col * scale, top + row * scale, scale, text_color);
+          }
+        }
+      }
+      cursor_x += char_advance;
+    }
+  }
+
   void draw_segment(
     const foxglove_msgs::msg::PointsAnnotation & annotation, std::size_t a, std::size_t b,
     std::size_t segment_index)
@@ -582,6 +931,7 @@ private:
   sensor_msgs::msg::Image & image_;
   ImageFormat format_;
   bool anti_aliasing_{false};
+  bool render_text_{false};
 };
 
 class ImageAnnotationsRendererNode : public rclcpp::Node
@@ -601,6 +951,7 @@ public:
       declare_parameter<std::string>("annotation_qos_reliability", "best_effort");
     qos_depth_ = declare_parameter<std::int64_t>("qos_depth", 1);
     anti_aliasing_ = declare_parameter<bool>("anti_aliasing", false);
+    render_text_ = declare_parameter<bool>("render_text", false);
 
     rendered_image_publisher_ = create_publisher<sensor_msgs::msg::Image>(
       rendered_image_topic_, make_qos(image_qos_reliability_));
@@ -625,6 +976,7 @@ public:
     RCLCPP_INFO(get_logger(), "Image annotation renderer backend: direct raw CPU overwrite");
     RCLCPP_INFO(
       get_logger(), "Image annotation renderer anti-aliasing: %s", anti_aliasing_ ? "on" : "off");
+    RCLCPP_INFO(get_logger(), "Image annotation renderer text: %s", render_text_ ? "on" : "off");
     RCLCPP_INFO(get_logger(), "Subscribing to image topic: %s", image_topic_.c_str());
     RCLCPP_INFO(get_logger(), "Publishing rendered images to: %s", rendered_image_topic_.c_str());
     for (const auto & topic : annotation_topics_) {
@@ -688,7 +1040,7 @@ private:
     }
 
     auto annotations = snapshot_annotations(*msg);
-    if (!has_drawable_points(annotations)) {
+    if (!has_drawable_points(annotations) && !(render_text_ && has_drawable_texts(annotations))) {
       rendered_image_publisher_->publish(std::make_unique<sensor_msgs::msg::Image>(*msg));
       return;
     }
@@ -705,7 +1057,7 @@ private:
     }
 
     auto output = std::make_unique<sensor_msgs::msg::Image>(*msg);
-    RawImagePainter painter(*output, format, anti_aliasing_);
+    RawImagePainter painter(*output, format, anti_aliasing_, render_text_);
     painter.draw(annotations);
     rendered_image_publisher_->publish(std::move(output));
   }
@@ -718,6 +1070,7 @@ private:
   std::int64_t max_annotation_age_ms_{250};
   std::int64_t qos_depth_{1};
   bool anti_aliasing_{false};
+  bool render_text_{false};
 
   std::mutex annotation_mutex_;
   std::vector<StoredAnnotations> latest_annotations_;

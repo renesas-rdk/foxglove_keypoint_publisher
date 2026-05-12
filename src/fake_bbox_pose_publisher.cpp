@@ -53,24 +53,30 @@ private:
     poses->header.stamp = now();
     poses->header.frame_id = "camera_frame";
 
+    const double x1 = center_x - half_width;
+    const double y1 = center_y - half_height;
+    const double x2 = center_x + half_width;
+    const double y2 = center_y + half_height;
     const std::vector<std::pair<double, double>> corners = {
-      {center_x - half_width, center_y + half_height},
-      {center_x + half_width, center_y + half_height},
-      {center_x + half_width, center_y - half_height},
-      {center_x - half_width, center_y - half_height},
-      {center_x - half_width, center_y + half_height},
-      {center_x + half_width, center_y + half_height},
-      {center_x + half_width, center_y - half_height},
-      {center_x - half_width, center_y - half_height},
+      {x1, y1}, {x2, y1}, {x2, y2}, {x1, y2}, {x1, y1}, {x2, y1}, {x2, y2}, {x1, y2},
     };
 
     poses->poses.reserve(corners.size());
-    for (const auto & corner : corners) {
+    for (std::size_t i = 0; i < corners.size(); ++i) {
+      const auto & corner = corners[i];
       geometry_msgs::msg::Pose pose;
       pose.position.x = corner.first;
       pose.position.y = corner.second;
       pose.position.z = 0.0;
       pose.orientation.w = 1.0;
+      if (i == 0) {
+        pose.orientation.x = 1.0;
+        pose.orientation.y = 0.99;
+      } else if (i == 1) {
+        pose.orientation.x = static_cast<double>('B');
+        pose.orientation.y = static_cast<double>('O');
+        pose.orientation.z = static_cast<double>('X');
+      }
       poses->poses.push_back(pose);
     }
 
