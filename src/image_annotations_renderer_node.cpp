@@ -219,6 +219,13 @@ OverlayColor to_overlay_color(const foxglove_msgs::msg::Color & color)
   return output;
 }
 
+OverlayColor with_coverage(OverlayColor color, double coverage)
+{
+  color.a = static_cast<std::uint8_t>(std::clamp(
+    std::lround(static_cast<double>(color.a) * std::clamp(coverage, 0.0, 1.0)), 0L, 255L));
+  return color;
+}
+
 foxglove_msgs::msg::Color point_color(
   const foxglove_msgs::msg::PointsAnnotation & points, std::size_t index, bool fill)
 {
@@ -267,8 +274,8 @@ bool has_drawable_points(const std::vector<foxglove_msgs::msg::ImageAnnotations>
 class RawImagePainter
 {
 public:
-  RawImagePainter(sensor_msgs::msg::Image & image, ImageFormat format)
-  : image_(image), format_(format)
+  RawImagePainter(sensor_msgs::msg::Image & image, ImageFormat format, bool anti_aliasing)
+  : image_(image), format_(format), anti_aliasing_(anti_aliasing)
   {
   }
 
@@ -376,11 +383,92 @@ private:
     }
   }
 
+  void stamp_circle_aa(int center_x, int center_y, double radius, const OverlayColor & color)
+  {
+    if (color.a == 0U || radius < 0.0) {
+      return;
+    }
+
+    const int outer_radius = std::max(0, static_cast<int>(std::ceil(radius + 0.5)));
+    const int x0 = std::max(0, center_x - outer_radius);
+    const int y0 = std::max(0, center_y - outer_radius);
+    const int x1 = std::min(static_cast<int>(image_.width) - 1, center_x + outer_radius);
+    const int y1 = std::min(static_cast<int>(image_.height) - 1, center_y + outer_radius);
+    if (x0 > x1 || y0 > y1) {
+      return;
+    }
+
+    for (int y = y0; y <= y1; ++y) {
+      for (int x = x0; x <= x1; ++x) {
+        const double dx = static_cast<double>(x - center_x);
+        const double dy = static_cast<double>(y - center_y);
+        const double distance = std::sqrt(dx * dx + dy * dy);
+        const double coverage = std::clamp(radius + 0.5 - distance, 0.0, 1.0);
+        if (coverage > 0.0) {
+          set_pixel_unchecked(x, y, with_coverage(color, coverage));
+        }
+      }
+    }
+  }
+
+  void draw_line_aa(
+    const foxglove_msgs::msg::Point2 & start, const foxglove_msgs::msg::Point2 & end,
+    const foxglove_msgs::msg::Color & color, double thickness)
+  {
+    if (color.a <= 0.0 || thickness <= 0.0) {
+      return;
+    }
+
+    const double x0 = start.x;
+    const double y0 = start.y;
+    const double x1 = end.x;
+    const double y1 = end.y;
+    const double vx = x1 - x0;
+    const double vy = y1 - y0;
+    const double length_squared = vx * vx + vy * vy;
+    const double radius = std::max(0.5, thickness * 0.5);
+    const int padding = static_cast<int>(std::ceil(radius + 1.0));
+    const int min_x = std::max(0, static_cast<int>(std::floor(std::min(x0, x1))) - padding);
+    const int min_y = std::max(0, static_cast<int>(std::floor(std::min(y0, y1))) - padding);
+    const int max_x = std::min(
+      static_cast<int>(image_.width) - 1, static_cast<int>(std::ceil(std::max(x0, x1))) + padding);
+    const int max_y = std::min(
+      static_cast<int>(image_.height) - 1, static_cast<int>(std::ceil(std::max(y0, y1))) + padding);
+    if (min_x > max_x || min_y > max_y) {
+      return;
+    }
+
+    const OverlayColor overlay_color = to_overlay_color(color);
+    for (int y = min_y; y <= max_y; ++y) {
+      for (int x = min_x; x <= max_x; ++x) {
+        const double px = static_cast<double>(x);
+        const double py = static_cast<double>(y);
+        double t = 0.0;
+        if (length_squared > 0.0) {
+          t = std::clamp(((px - x0) * vx + (py - y0) * vy) / length_squared, 0.0, 1.0);
+        }
+        const double closest_x = x0 + t * vx;
+        const double closest_y = y0 + t * vy;
+        const double dx = px - closest_x;
+        const double dy = py - closest_y;
+        const double distance = std::sqrt(dx * dx + dy * dy);
+        const double coverage = std::clamp(radius + 0.5 - distance, 0.0, 1.0);
+        if (coverage > 0.0) {
+          set_pixel_unchecked(x, y, with_coverage(overlay_color, coverage));
+        }
+      }
+    }
+  }
+
   void draw_line(
     const foxglove_msgs::msg::Point2 & start, const foxglove_msgs::msg::Point2 & end,
     const foxglove_msgs::msg::Color & color, double thickness)
   {
     if (color.a <= 0.0 || thickness <= 0.0) {
+      return;
+    }
+    if (anti_aliasing_) {
+      draw_line_aa(start, end, color, thickness);
       return;
     }
 
@@ -426,11 +514,21 @@ private:
     const int radius = std::max(0, static_cast<int>(std::lround(thickness)));
 
     if (outline_color.a > 0.0) {
-      stamp_square(center_x, center_y, radius, to_overlay_color(outline_color));
+      if (anti_aliasing_) {
+        stamp_circle_aa(
+          center_x, center_y, static_cast<double>(radius), to_overlay_color(outline_color));
+      } else {
+        stamp_square(center_x, center_y, radius, to_overlay_color(outline_color));
+      }
     }
     if (fill_color.a > 0.0) {
       const int fill_radius = outline_color.a > 0.0 ? std::max(0, radius - 1) : radius;
-      stamp_square(center_x, center_y, fill_radius, to_overlay_color(fill_color));
+      if (anti_aliasing_) {
+        stamp_circle_aa(
+          center_x, center_y, static_cast<double>(fill_radius), to_overlay_color(fill_color));
+      } else {
+        stamp_square(center_x, center_y, fill_radius, to_overlay_color(fill_color));
+      }
     }
   }
 
@@ -483,6 +581,7 @@ private:
 
   sensor_msgs::msg::Image & image_;
   ImageFormat format_;
+  bool anti_aliasing_{false};
 };
 
 class ImageAnnotationsRendererNode : public rclcpp::Node
@@ -501,6 +600,7 @@ public:
     annotation_qos_reliability_ =
       declare_parameter<std::string>("annotation_qos_reliability", "best_effort");
     qos_depth_ = declare_parameter<std::int64_t>("qos_depth", 1);
+    anti_aliasing_ = declare_parameter<bool>("anti_aliasing", false);
 
     rendered_image_publisher_ = create_publisher<sensor_msgs::msg::Image>(
       rendered_image_topic_, make_qos(image_qos_reliability_));
@@ -523,6 +623,8 @@ public:
       [this](sensor_msgs::msg::Image::ConstSharedPtr msg) { image_callback(std::move(msg)); });
 
     RCLCPP_INFO(get_logger(), "Image annotation renderer backend: direct raw CPU overwrite");
+    RCLCPP_INFO(
+      get_logger(), "Image annotation renderer anti-aliasing: %s", anti_aliasing_ ? "on" : "off");
     RCLCPP_INFO(get_logger(), "Subscribing to image topic: %s", image_topic_.c_str());
     RCLCPP_INFO(get_logger(), "Publishing rendered images to: %s", rendered_image_topic_.c_str());
     for (const auto & topic : annotation_topics_) {
@@ -603,7 +705,7 @@ private:
     }
 
     auto output = std::make_unique<sensor_msgs::msg::Image>(*msg);
-    RawImagePainter painter(*output, format);
+    RawImagePainter painter(*output, format, anti_aliasing_);
     painter.draw(annotations);
     rendered_image_publisher_->publish(std::move(output));
   }
@@ -615,6 +717,7 @@ private:
   std::string annotation_qos_reliability_;
   std::int64_t max_annotation_age_ms_{250};
   std::int64_t qos_depth_{1};
+  bool anti_aliasing_{false};
 
   std::mutex annotation_mutex_;
   std::vector<StoredAnnotations> latest_annotations_;

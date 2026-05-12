@@ -105,6 +105,7 @@ does not use EGL, OpenCV conversion, or a separate CPU RGBA render surface.
 | `image_qos_reliability` | string | `best_effort` | Image subscription reliability: `best_effort` or `reliable`. |
 | `annotation_qos_reliability` | string | `best_effort` | Annotation subscription reliability: `best_effort` or `reliable`. |
 | `qos_depth` | int | `1` | Queue depth for image, annotation, and rendered image topics. |
+| `anti_aliasing` | bool | `false` | Draw smoother lines and circular point markers. Disabled by default for the fastest raw path. |
 
 #### Subscriptions
 
@@ -124,8 +125,9 @@ does not use EGL, OpenCV conversion, or a separate CPU RGBA render surface.
 The renderer is intentionally narrow for throughput. It copies the input frame
 only when there is a drawable overlay, then overwrites affected pixels in place.
 It supports `PointsAnnotation` points and `LINE_LIST`/`LINE_STRIP`/`LINE_LOOP`
-lines with basic color and thickness. Text, circles, anti-aliasing, and output
-format conversion are intentionally skipped.
+lines with basic color and thickness. Text, circles, and output format
+conversion are intentionally skipped. When `anti_aliasing` is enabled, lines
+use edge alpha blending and point markers are drawn as smoothed circles.
 
 Supported direct-write encodings are `rgb8`, `bgr8`, `rgba8`, `bgra8`, `mono8`,
 `yuv422_yuy2`/`yuyv`, and `uyvy`/`yuv422`. Unsupported encodings are published
