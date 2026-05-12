@@ -4,10 +4,12 @@ A ROS2 package that publishes keypoint poses (landmarks or bounding boxes) and i
 
 ## Overview
 
-This package provides two ROS2 nodes:
+This package provides ROS2 nodes for publishing and rendering Foxglove image
+annotations:
 
 - **`foxglove_keypoint_publisher_node`** - Subscribes to pose array messages containing keypoints (hand landmarks, bounding boxes, body poses) and converts them to Foxglove image annotations with configurable colors, connections, and labels.
 - **`inference_timing_overlay_node`** - Subscribes to inference timing diagnostics and overlays pre-process, inference, post-process, and total times as a text block directly on the Foxglove image panel.
+- **`image_annotations_renderer_node`** - Subscribes to one raw image topic plus multiple `foxglove_msgs/msg/ImageAnnotations` topics, composites the overlays into image pixels, and republishes a rendered raw image topic for local display, recording, or downstream streaming.
 
 ## Nodes
 
@@ -80,6 +82,76 @@ Predefined configurations:
 | `config/poses/hand_landmarks.yaml` | 21-keypoint hand landmark skeleton |
 | `config/poses/bounding_box.yaml` | Oriented bounding box with label overlay |
 | `config/poses/body_pose.yaml` | Full-body pose skeleton |
+
+---
+
+### image_annotations_renderer_node
+
+Subscribes to a camera image plus one or more Foxglove annotation topics and
+publishes a rendered `sensor_msgs/msg/Image`.
+
+For the fastest camera path, the node draws simple point and line overlays
+directly into the incoming image format and republishes the same encoding. It
+does not use EGL, OpenCV conversion, or a separate CPU RGBA render surface.
+
+#### Parameters
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `image_topic` | string | `/image_raw` | Raw image topic to render. |
+| `rendered_image_topic` | string | `/image_raw/rendered` | Rendered image topic to publish. |
+| `annotation_topics` | string array | `[]` | `ImageAnnotations` topics to composite over the image. |
+| `max_annotation_age_ms` | int | `250` | Drop annotation messages that are older than the current image by more than this many milliseconds. Set below zero to disable age filtering. |
+| `image_qos_reliability` | string | `best_effort` | Image subscription reliability: `best_effort` or `reliable`. |
+| `annotation_qos_reliability` | string | `best_effort` | Annotation subscription reliability: `best_effort` or `reliable`. |
+| `qos_depth` | int | `1` | Queue depth for image, annotation, and rendered image topics. |
+
+#### Subscriptions
+
+| Topic | Type | Description |
+|-------|------|-------------|
+| `/image_raw` | `sensor_msgs/msg/Image` | Input image. Remappable with `image_topic`. |
+| configurable | `foxglove_msgs/msg/ImageAnnotations` | Overlay streams such as bounding boxes, keypoints, and timing text. |
+
+#### Publishers
+
+| Topic | Type | Description |
+|-------|------|-------------|
+| `/image_raw/rendered` | `sensor_msgs/msg/Image` | Image with annotations burned into the pixels. |
+
+#### Rendering Notes
+
+The renderer is intentionally narrow for throughput. It copies the input frame
+only when there is a drawable overlay, then overwrites affected pixels in place.
+It supports `PointsAnnotation` points and `LINE_LIST`/`LINE_STRIP`/`LINE_LOOP`
+lines with basic color and thickness. Text, circles, anti-aliasing, and output
+format conversion are intentionally skipped.
+
+Supported direct-write encodings are `rgb8`, `bgr8`, `rgba8`, `bgra8`, `mono8`,
+`yuv422_yuy2`/`yuyv`, and `uyvy`/`yuv422`. Unsupported encodings are published
+unchanged with a throttled warning.
+
+#### Usage
+
+Run the complete test visualization pipeline:
+
+```bash
+ros2 launch foxglove_keypoint_publisher image_annotations_renderer.launch.py
+```
+
+This starts the test image publisher, fake hand landmark publisher,
+`foxglove_keypoint_publisher_node`, the raw image renderer, and
+`foxglove_bridge`. Connect Foxglove Studio to `ws://<target-ip>:8765` and view
+`/image_raw/rendered`.
+
+The rendered image can be streamed by `ros_gst_image_bridge` without launching a
+second camera:
+
+```bash
+ros2 launch ros_gst_image_bridge rzv2h_ros_image_to_whip.launch.py \
+  start_camera:=false \
+  image_topic:=/image_raw/rendered
+```
 
 ---
 
@@ -211,7 +283,9 @@ This brings up:
 - ROS2
 - `rclcpp`
 - `geometry_msgs`
+- `sensor_msgs`
 - `std_msgs`
 - `diagnostic_msgs`
 - `foxglove_msgs`
+- `foxglove_bridge`
 - `yaml-cpp`
