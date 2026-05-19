@@ -259,13 +259,14 @@ private:
 
   void landmark_callback(const geometry_msgs::msg::PoseArray::SharedPtr msg)
   {
+    foxglove_msgs::msg::ImageAnnotations annotations;
+    annotations.timestamp = msg->header.stamp;
+
     if (msg->poses.empty()) {
       RCLCPP_DEBUG(this->get_logger(), "Received empty landmarks message");
+      visualization_pub_->publish(annotations);
       return;
     }
-
-    // Create annotation message
-    foxglove_msgs::msg::ImageAnnotations annotations;
 
     // Determine how many distinct objects/hands we're dealing with
     size_t num_objects = 1;  // Default to single object
