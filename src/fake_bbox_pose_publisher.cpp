@@ -29,10 +29,10 @@ public:
   FakeBboxPosePublisher() : Node("fake_bbox_pose_publisher")
   {
     publish_rate_ = declare_parameter<double>("publish_rate", 30.0);
-    image_width_ = declare_parameter<int>("image_width", 640);
-    image_height_ = declare_parameter<int>("image_height", 480);
-    bbox_width_ = declare_parameter<int>("bbox_width", 100);
-    bbox_height_ = declare_parameter<int>("bbox_height", 300);
+    image_width_ = static_cast<int>(declare_parameter<int>("image_width", 640));
+    image_height_ = static_cast<int>(declare_parameter<int>("image_height", 480));
+    bbox_width_ = static_cast<int>(declare_parameter<int>("bbox_width", 100));
+    bbox_height_ = static_cast<int>(declare_parameter<int>("bbox_height", 300));
 
     pose_pub_ = create_publisher<geometry_msgs::msg::PoseArray>("bbox_poses", 10);
     const auto period = std::chrono::duration<double>(1.0 / std::max(1.0, publish_rate_));
