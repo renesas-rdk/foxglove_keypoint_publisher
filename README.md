@@ -240,7 +240,7 @@ ros2 run foxglove_keypoint_publisher foxglove_keypoint_publisher_node \
 ```bash
 ros2 run foxglove_keypoint_publisher inference_timing_overlay_node \
   --ros-args \
-  --remap /inference_timing:=/yolov8_soft_objects_detection/inference_timing \
+  --remap /inference_timing:=/yolox_soft_objects_detection/inference_timing \
   --remap /inference_timing_visualization:=/inference_timing_visualization
 ```
 
@@ -263,19 +263,19 @@ ros2 run foxglove_keypoint_publisher foxglove_keypoint_publisher_node \
 The `rzv_soft_objects_detection` package launches both nodes together via:
 
 ```bash
-ros2 launch rzv_soft_objects_detection camera_soft_objects_detection_yolov8_obb.launch.py
+ros2 launch rzv_soft_objects_detection camera_soft_objects_detection_yolox.launch.py
 ```
 
 This brings up:
 
 | Node | Subscribed topic | Published topic |
 |------|-----------------|-----------------|
-| `foxglove_bbox_publisher_node` | `/yolov8_soft_objects_detection/bounding_box` | `/bbox_visualization` |
-| `inference_timing_overlay_node` | `/yolov8_soft_objects_detection/inference_timing` | `/inference_timing_visualization` |
+| `foxglove_bbox_publisher_node` | `/yolox_soft_objects_detection/bounding_box` | `/bbox_visualization` |
+| `inference_timing_overlay_node` | `/yolox_soft_objects_detection/inference_timing` | `/inference_timing_visualization` |
 
 ### Setting up the overlay in Foxglove Studio
 
-1. Add an **Image** panel and set its topic to `/camera/camera/color/image_raw` (or your image topic).
+1. Add an **Image** panel and set its topic to `/image_raw` (or your image topic).
 2. In the panel settings under **Image annotations**, add:
    - `/bbox_visualization` — to display detected bounding boxes and labels.
    - `/inference_timing_visualization` — to display the timing overlay.
